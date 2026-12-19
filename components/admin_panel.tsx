@@ -35,7 +35,7 @@ export default function AdminPanel() {
       body: JSON.stringify({ productId: p.id, stock: p.stock }),
     })
     setMsg(res.ok ? p.name + ' stoğu güncellendi' : p.name + ' stoğu güncellenemedi')
-    if (res.ok) await afterSave(p.id, 'stock')
+    if (res.ok) afterSave(await res.json(), 'stock', p.stock)
   }
 
   async function savePrice(p: any) {
@@ -45,7 +45,7 @@ export default function AdminPanel() {
       body: JSON.stringify({ id: p.id, price: p.price }),
     })
     setMsg(res.ok ? p.name + ' fiyatı güncellendi' : p.name + ' fiyatı güncellenemedi')
-    if (res.ok) await afterSave(p.id, 'price')
+    if (res.ok) afterSave(await res.json(), 'price', p.price)
   }
 
   async function logout() {
@@ -53,12 +53,15 @@ export default function AdminPanel() {
     router.refresh()
   }
 
-  async function afterSave(id: number, field: string) {
+  function afterSave(updated: any, field: string, submitted: any) {
+    setSaved((list) => list.map((x) => (x.id === updated.id ? updated : x)))
     setEdits((all) => {
-      const { [field]: _, ...rest } = all[id] ?? {}
-      return { ...all, [id]: rest }
+      const draft = all[updated.id] ?? {}
+      if (draft[field] !== submitted) return all
+      const { [field]: _, ...rest } = draft
+      return { ...all, [updated.id]: rest }
     })
-    await load()
+    load()
   }
 
   const lowStock = lowStockProducts(saved)
