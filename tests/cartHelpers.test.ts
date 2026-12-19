@@ -8,9 +8,9 @@ describe('cart helpers', () => {
     expect(cartItemCount([item(10, 2), item(5, 3)])).toBe(5)
   })
 
-  it('sepet toplamına KDV ekler', () => {
+  it('sepet toplamına %20 KDV ekler', () => {
     const t = calcCartTotal([item(100, 1)])
-    expect(t.tax).toBe(18)
-    expect(t.total).toBe(118)
+    expect(t.tax).toBe(20)
+    expect(t.total).toBe(120)
   })
 })

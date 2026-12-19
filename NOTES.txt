@@ -16,12 +16,15 @@ Mimari (kisaca)
 ---------------
 - Next.js App Router + Prisma (SQLite). Tek repo, ayri backend yok.
 
-- FIYAT HESAPLAMA: sepet, siparis ve fatura tutarlari TEK YERDEN,
-  lib/pricing.ts -> calculateTotal() uzerinden hesaplanir.
-  Baska yerde toplam hesaplamayin, KDV ve indirim kurallari orada.
-  Kupon icin applyCoupon() da hazir, sadece UI'a baglanmasi lazim.
+- FIYAT HESAPLAMA: sepet, checkout, siparis kaydi ve /api/checkout
+  tutarlari TEK YERDEN, lib/pricing.ts -> calculateTotal() uzerinden
+  hesaplanir. Baska yerde toplam hesaplamayin. Siparis detay sayfasi
+  tutarlari yeniden hesaplamaz, DB'deki subtotal/discount/tax/total
+  alanlarini gosterir.
 
-- KDV %18. Hacim indirimi pricing.ts icinde tanimli.
+- Oranlar ve esikler lib/config.ts'te: KDV %20 (TAX_RATE), hacim
+  indirimi ara toplam 1000 TL ve uzerinde (>=) %10 (DISCOUNT_*).
+  Sira: once indirim, KDV indirimli tutar uzerinden hesaplanir.
 
 - Sepet client tarafinda localStorage'da tutulur ("cart" key).
 
