@@ -29,3 +29,12 @@ describe('calculateTotal', () => {
     expect(cart).toEqual(order)
   })
 })
+
+describe('yarım kuruş yuvarlama', () => {
+  it('kayan nokta hatasına rağmen yarım kuruşu yukarı yuvarlar', () => {
+    const t = calculateTotal([{ price: 2633.35, quantity: 1 }])
+    expect(t.discount).toBe(263.34)
+    expect(t.tax).toBe(474.0)
+    expect(t.total).toBe(2844.01)
+  })
+})
