@@ -1,17 +1,18 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/db'
-import { findCustomerOrder } from '@/lib/orders'
+import { cancelOrder, OrderError } from '@/lib/orders'
 import { getCustomerId } from '@/lib/auth'
+
+export const dynamic = 'force-dynamic'
 
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const owned = await findCustomerOrder(id, await getCustomerId())
-  if (!owned) {
-    return NextResponse.json({ error: 'Sipariş bulunamadı' }, { status: 404 })
+  try {
+    return NextResponse.json(await cancelOrder(id, await getCustomerId()))
+  } catch (err) {
+    if (err instanceof OrderError) {
+      return NextResponse.json({ error: err.message, ...err.details }, { status: err.status })
+    }
+    console.error('cancel error', err)
+    return NextResponse.json({ error: 'Sipariş iptal edilemedi, lütfen tekrar deneyin.' }, { status: 500 })
   }
-  const order = await prisma.order.update({
-    where: { id: owned.id },
-    data: { status: 'CANCELLED' },
-  })
-  return NextResponse.json(order)
 }

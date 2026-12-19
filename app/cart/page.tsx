@@ -9,11 +9,16 @@ import { DISCOUNT_RATE, TAX_RATE } from '@/lib/config'
 export default function CartPage() {
   const [items, setItems] = useState<any[]>([])
   const [loaded, setLoaded] = useState(false)
+  const [coupon, setCoupon] = useState<{ code: string; percent: number } | null>(null)
+  const [couponInput, setCouponInput] = useState('')
+  const [couponError, setCouponError] = useState('')
 
   async function load() {
     const res = await fetch('/api/cart', { cache: 'no-store' })
     const data = await res.json()
     setItems(data.items || [])
+    setCoupon(data.coupon || null)
+    if (data.couponError) setCouponError(data.couponError)
     setLoaded(true)
   }
 
@@ -35,6 +40,29 @@ export default function CartPage() {
     load()
   }
 
+  async function applyCoupon(e: any) {
+    e.preventDefault()
+    setCouponError('')
+    const res = await fetch('/api/cart/coupon', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: couponInput }),
+    })
+    const data = await res.json().catch(() => ({}))
+    if (res.ok) {
+      setCouponInput('')
+      load()
+    } else {
+      setCouponError(data.error || 'Kupon uygulanamadı.')
+    }
+  }
+
+  async function removeCoupon() {
+    await fetch('/api/cart/coupon', { method: 'DELETE' })
+    setCouponError('')
+    load()
+  }
+
   if (!loaded) return <p className="muted">Yükleniyor...</p>
   if (items.length === 0)
     return (
@@ -46,7 +74,7 @@ export default function CartPage() {
       </div>
     )
 
-  const totals = calcCartTotal(items)
+  const totals = calcCartTotal(items, coupon?.percent)
 
   return (
     <div>
@@ -97,6 +125,17 @@ export default function CartPage() {
             <span>-{formatTL(totals.discount)}</span>
           </div>
         )}
+        {coupon && (
+          <div>
+            <span>
+              Kupon {coupon.code} (%{coupon.percent}){' '}
+              <button className="secondary" onClick={removeCoupon} style={{ padding: '2px 6px' }}>
+                Kaldır
+              </button>
+            </span>
+            <span>-{formatTL(totals.couponDiscount)}</span>
+          </div>
+        )}
         <div>
           <span>KDV (%{TAX_RATE * 100})</span>
           <span>{formatTL(totals.tax)}</span>
@@ -105,6 +144,20 @@ export default function CartPage() {
           <span>Toplam</span>
           <span>{formatTL(totals.total)}</span>
         </div>
+        {!coupon && (
+          <form onSubmit={applyCoupon} style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+            <input
+              value={couponInput}
+              onChange={(e) => setCouponInput(e.target.value)}
+              placeholder="Kupon kodu"
+              style={{ flex: 1 }}
+            />
+            <button type="submit" className="secondary">
+              Uygula
+            </button>
+          </form>
+        )}
+        {couponError && <p className="alert err">{couponError}</p>}
         <Link href="/checkout">
           <button style={{ width: '100%', marginTop: 10 }}>Siparişi tamamla</button>
         </Link>

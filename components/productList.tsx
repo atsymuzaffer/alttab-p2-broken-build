@@ -7,6 +7,8 @@ import { formatTL } from '@/utils/money'
 export default function ProductList() {
   const [products, setProducts] = useState<any[]>([])
   const [q, setQ] = useState('')
+  const [category, setCategory] = useState('')
+  const [categories, setCategories] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -16,21 +18,41 @@ export default function ProductList() {
         setProducts(data)
         setLoading(false)
       })
+    fetch('/api/categories')
+      .then((r) => r.json())
+      .then(setCategories)
   }, [])
 
-  async function onSearch(e: any) {
-    e.preventDefault()
+  async function search(text: string, cat: string) {
     setLoading(true)
-    const res = await fetch('/api/search?q=' + encodeURIComponent(q))
+    const res = await fetch('/api/search?' + new URLSearchParams({ q: text, category: cat }))
     const data = await res.json()
     setProducts(data)
     setLoading(false)
+  }
+
+  function onSearch(e: any) {
+    e.preventDefault()
+    search(q, category)
+  }
+
+  function onCategory(value: string) {
+    setCategory(value)
+    search(q, value)
   }
 
   return (
     <div>
       <form className="row" onSubmit={onSearch}>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ürün ara..." style={{ flex: 1 }} />
+        <select value={category} onChange={(e) => onCategory(e.target.value)} aria-label="Kategori">
+          <option value="">Tümü</option>
+          {categories.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
         <button type="submit">Ara</button>
       </form>
       {loading && <p className="muted">Yükleniyor...</p>}

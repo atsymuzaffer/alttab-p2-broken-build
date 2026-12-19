@@ -14,14 +14,16 @@ export type PriceLine = {
 export type PriceTotals = {
   subtotal: number
   discount: number
+  couponDiscount: number
   tax: number
   total: number
 }
 
-export function calculateTotal(lines: PriceLine[]): PriceTotals {
+export function calculateTotal(lines: PriceLine[], couponPercent = 0): PriceTotals {
   const subtotal = round2(lines.reduce((sum, l) => sum + l.price * l.quantity, 0))
   const discount = subtotal >= DISCOUNT_THRESHOLD ? round2(subtotal * DISCOUNT_RATE) : 0
-  const tax = round2((subtotal - discount) * TAX_RATE)
-  const total = round2(subtotal - discount + tax)
-  return { subtotal, discount, tax, total }
+  const couponDiscount = couponPercent > 0 ? round2(((subtotal - discount) * couponPercent) / 100) : 0
+  const tax = round2((subtotal - discount - couponDiscount) * TAX_RATE)
+  const total = round2(subtotal - discount - couponDiscount + tax)
+  return { subtotal, discount, couponDiscount, tax, total }
 }

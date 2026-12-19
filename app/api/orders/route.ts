@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/db'
-import { getCart, saveCart } from '@/lib/cart'
+import { getCart, getCouponCode, saveCart, saveCouponCode } from '@/lib/cart'
 import { createOrder, OrderError } from '@/lib/orders'
 import { getCustomerId, setCustomerSession } from '@/lib/auth'
 
@@ -21,10 +21,16 @@ export async function POST(req: Request) {
   try {
     const body: any = await req.json().catch(() => ({}))
     const sessionCustomerId = await getCustomerId()
-    const { order, customerCreated } = await createOrder({ name: body.name, email: body.email, cart: await getCart() })
+    const { order, customerCreated } = await createOrder({
+      name: body.name,
+      email: body.email,
+      couponCode: await getCouponCode(),
+      cart: await getCart(),
+    })
 
     // TODO: müşteriye e-posta gönder
     await saveCart([])
+    await saveCouponCode(null)
     if (customerCreated || order.customerId === sessionCustomerId) {
       await setCustomerSession(order.customerId)
     }
