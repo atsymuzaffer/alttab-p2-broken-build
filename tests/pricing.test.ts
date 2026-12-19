@@ -5,10 +5,10 @@ import { computeOrderTotals } from '@/utils/order_utils'
 
 describe('calculateTotal', () => {
   it.each([
-    [999.99, { subtotal: 999.99, discount: 0, tax: 200, total: 1199.99 }],
-    [1000, { subtotal: 1000, discount: 100, tax: 180, total: 1080 }],
-    [1000.01, { subtotal: 1000.01, discount: 100, tax: 180, total: 1080.01 }],
-    [1500, { subtotal: 1500, discount: 150, tax: 270, total: 1620 }],
+    [999.99, { subtotal: 999.99, discount: 0, couponDiscount: 0, tax: 200, total: 1199.99 }],
+    [1000, { subtotal: 1000, discount: 100, couponDiscount: 0, tax: 180, total: 1080 }],
+    [1000.01, { subtotal: 1000.01, discount: 100, couponDiscount: 0, tax: 180, total: 1080.01 }],
+    [1500, { subtotal: 1500, discount: 150, couponDiscount: 0, tax: 270, total: 1620 }],
   ])('%s TL ara toplam için eşik kuralını uygular', (price, expected) => {
     expect(calculateTotal([{ price, quantity: 1 }])).toEqual(expected)
   })
@@ -20,7 +20,7 @@ describe('calculateTotal', () => {
   })
 
   it('boş sepette tüm tutarlar sıfırdır', () => {
-    expect(calculateTotal([])).toEqual({ subtotal: 0, discount: 0, tax: 0, total: 0 })
+    expect(calculateTotal([])).toEqual({ subtotal: 0, discount: 0, couponDiscount: 0, tax: 0, total: 0 })
   })
 
   it.each([999.99, 1000, 1000.01, 1500, 333.33])('%s TL için sepet ve sipariş toplamı aynıdır', (price) => {

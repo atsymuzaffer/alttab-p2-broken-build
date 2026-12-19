@@ -1,7 +1,10 @@
 import { calculateTotal } from '@/lib/pricing'
 
-export function calcCartTotal(items: any[]) {
-  return calculateTotal(items.map((i) => ({ price: i.product.price, quantity: i.quantity })))
+export function calcCartTotal(items: any[], couponPercent = 0) {
+  return calculateTotal(
+    items.map((i) => ({ price: i.product.price, quantity: i.quantity })),
+    couponPercent,
+  )
 }
 
 export function cartItemCount(items: any[]) {

@@ -21,3 +21,8 @@ input, select { padding: 7px; border: 1px solid #ccc; border-radius: 4px; }
 .alert.ok { background: #e3f4e1; }
 .alert.err { background: #fbe3e3; }
 form.row { display: flex; gap: 8px; margin-bottom: 16px; }
+.field-error { color: #b00020; font-size: 13px; margin-top: 4px; }
+input[aria-invalid="true"] { border-color: #b00020; }
+.alert.warn { background: #fff4d6; border: 1px solid #f0c36d; }
+tr.low-stock td { background: #fff4d6; }
+.totals div > span:last-child { white-space: nowrap; padding-left: 8px; }

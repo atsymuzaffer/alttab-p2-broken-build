@@ -3,10 +3,13 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { formatTL } from '@/utils/money'
+import { lowStockProducts } from '@/helpers/stock_helpers'
+import { LOW_STOCK_THRESHOLD } from '@/lib/config'
 
 export default function AdminPanel() {
   const router = useRouter()
-  const [products, setProducts] = useState<any[]>([])
+  const [saved, setSaved] = useState<any[]>([])
+  const [edits, setEdits] = useState<Record<number, Record<string, any>>>({})
   const [msg, setMsg] = useState('')
 
   useEffect(() => {
@@ -21,7 +24,8 @@ export default function AdminPanel() {
 
   async function load() {
     const res = await call('/api/admin/products', { cache: 'no-store' })
-    if (res.ok) setProducts(await res.json())
+    if (!res.ok) return
+    setSaved(await res.json())
   }
 
   async function saveStock(p: any) {
@@ -31,6 +35,7 @@ export default function AdminPanel() {
       body: JSON.stringify({ productId: p.id, stock: p.stock }),
     })
     setMsg(res.ok ? p.name + ' stoğu güncellendi' : p.name + ' stoğu güncellenemedi')
+    if (res.ok) afterSave(await res.json(), 'stock', p.stock)
   }
 
   async function savePrice(p: any) {
@@ -40,6 +45,7 @@ export default function AdminPanel() {
       body: JSON.stringify({ id: p.id, price: p.price }),
     })
     setMsg(res.ok ? p.name + ' fiyatı güncellendi' : p.name + ' fiyatı güncellenemedi')
+    if (res.ok) afterSave(await res.json(), 'price', p.price)
   }
 
   async function logout() {
@@ -47,8 +53,22 @@ export default function AdminPanel() {
     router.refresh()
   }
 
+  function afterSave(updated: any, field: string, submitted: any) {
+    setSaved((list) => list.map((x) => (x.id === updated.id ? updated : x)))
+    setEdits((all) => {
+      const draft = all[updated.id] ?? {}
+      if (draft[field] !== submitted) return all
+      const { [field]: _, ...rest } = draft
+      return { ...all, [updated.id]: rest }
+    })
+    load()
+  }
+
+  const lowStock = lowStockProducts(saved)
+  const products = saved.map((p) => ({ ...p, ...edits[p.id] }))
+
   function setField(id: number, field: string, value: any) {
-    setProducts((list) => list.map((p) => (p.id === id ? { ...p, [field]: value } : p)))
+    setEdits((all) => ({ ...all, [id]: { ...all[id], [field]: value } }))
   }
 
   return (
@@ -58,6 +78,18 @@ export default function AdminPanel() {
         Çıkış
       </button>
       {msg && <div className="alert ok">{msg}</div>}
+      {lowStock.length > 0 && (
+        <div className="alert warn" role="status">
+          <strong>Düşük stok uyarısı</strong> (stok {LOW_STOCK_THRESHOLD} ve altı):
+          <ul style={{ margin: '6px 0 0' }}>
+            {lowStock.map((p) => (
+              <li key={p.id}>
+                {p.name}: {p.stock === 0 ? 'tükendi' : p.stock + ' adet'}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <table>
         <thead>
           <tr>
@@ -70,7 +102,7 @@ export default function AdminPanel() {
         </thead>
         <tbody>
           {products.map((p) => (
-            <tr key={p.id}>
+            <tr key={p.id} className={lowStock.some((l) => l.id === p.id) ? 'low-stock' : undefined}>
               <td>{p.id}</td>
               <td>{p.name}</td>
               <td>{p.category}</td>

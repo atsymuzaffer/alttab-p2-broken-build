@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/db'
-import { getCart, saveCart } from '@/lib/cart'
+import { getCart, getCouponCode, saveCart, saveCouponCode } from '@/lib/cart'
 import { createOrder, OrderError } from '@/lib/orders'
 import { getCustomerId, setCustomerSession } from '@/lib/auth'
 
@@ -21,15 +21,20 @@ export async function POST(req: Request) {
   try {
     const body: any = await req.json().catch(() => ({}))
     const sessionCustomerId = await getCustomerId()
-    const { order, customerCreated } = await createOrder({ name: body.name, email: body.email, cart: await getCart() })
+    const { order, customerCreated } = await createOrder({
+      name: body.name,
+      email: body.email,
+      couponCode: await getCouponCode(),
+      cart: await getCart(),
+    })
 
     // TODO: müşteriye e-posta gönder
     await saveCart([])
-    if (customerCreated || order.customerId === sessionCustomerId) {
-      await setCustomerSession(order.customerId)
-    }
+    await saveCouponCode(null)
+    const canView = customerCreated || order.customerId === sessionCustomerId
+    if (canView) await setCustomerSession(order.customerId)
 
-    return NextResponse.json({ id: order.id, total: order.total }, { status: 201 })
+    return NextResponse.json({ id: order.id, total: order.total, canView }, { status: 201 })
   } catch (err) {
     if (err instanceof OrderError) {
       return NextResponse.json({ error: err.message, ...err.details }, { status: err.status })

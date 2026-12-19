@@ -8,8 +8,8 @@ export type OrderLine = {
 
 export type OrderTotals = PriceTotals
 
-export function computeOrderTotals(lines: OrderLine[]): OrderTotals {
-  return calculateTotal(lines)
+export function computeOrderTotals(lines: OrderLine[], couponPercent = 0): OrderTotals {
+  return calculateTotal(lines, couponPercent)
 }
 
 export function order_status_label(status: string) {

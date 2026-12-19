@@ -4,6 +4,7 @@ import { getCustomerId } from '@/lib/auth'
 import { formatTL } from '@/utils/money'
 import { order_status_label } from '@/utils/order_utils'
 import { formatDate } from '@/helpers/date_helpers'
+import CancelOrderButton from '@/components/cancel_order_button'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,6 +20,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
         {formatDate(order.createdAt)} · {order.customer.full_name || order.customer.email} ·{' '}
         {order_status_label(order.status)}
       </p>
+      {order.status === 'PENDING' && <CancelOrderButton orderId={order.id} />}
       <table>
         <thead>
           <tr>
@@ -48,6 +50,12 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
           <div>
             <span>İndirim</span>
             <span>-{formatTL(order.discount)}</span>
+          </div>
+        )}
+        {order.couponCode && (
+          <div>
+            <span>Kupon ({order.couponCode})</span>
+            <span>-{formatTL(order.couponDiscount)}</span>
           </div>
         )}
         <div>
