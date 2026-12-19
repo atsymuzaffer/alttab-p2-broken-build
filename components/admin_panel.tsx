@@ -8,8 +8,8 @@ import { LOW_STOCK_THRESHOLD } from '@/lib/config'
 
 export default function AdminPanel() {
   const router = useRouter()
-  const [products, setProducts] = useState<any[]>([])
   const [saved, setSaved] = useState<any[]>([])
+  const [edits, setEdits] = useState<Record<number, Record<string, any>>>({})
   const [msg, setMsg] = useState('')
 
   useEffect(() => {
@@ -25,9 +25,7 @@ export default function AdminPanel() {
   async function load() {
     const res = await call('/api/admin/products', { cache: 'no-store' })
     if (!res.ok) return
-    const data = await res.json()
-    setProducts(data)
-    setSaved(data)
+    setSaved(await res.json())
   }
 
   async function saveStock(p: any) {
@@ -37,10 +35,7 @@ export default function AdminPanel() {
       body: JSON.stringify({ productId: p.id, stock: p.stock }),
     })
     setMsg(res.ok ? p.name + ' stoğu güncellendi' : p.name + ' stoğu güncellenemedi')
-    if (!res.ok) return
-    const updated = await res.json()
-    setSaved((list) => list.map((x) => (x.id === updated.id ? updated : x)))
-    setField(updated.id, 'stock', updated.stock)
+    if (res.ok) await afterSave(p.id, 'stock')
   }
 
   async function savePrice(p: any) {
@@ -50,6 +45,7 @@ export default function AdminPanel() {
       body: JSON.stringify({ id: p.id, price: p.price }),
     })
     setMsg(res.ok ? p.name + ' fiyatı güncellendi' : p.name + ' fiyatı güncellenemedi')
+    if (res.ok) await afterSave(p.id, 'price')
   }
 
   async function logout() {
@@ -57,10 +53,19 @@ export default function AdminPanel() {
     router.refresh()
   }
 
+  async function afterSave(id: number, field: string) {
+    setEdits((all) => {
+      const { [field]: _, ...rest } = all[id] ?? {}
+      return { ...all, [id]: rest }
+    })
+    await load()
+  }
+
   const lowStock = lowStockProducts(saved)
+  const products = saved.map((p) => ({ ...p, ...edits[p.id] }))
 
   function setField(id: number, field: string, value: any) {
-    setProducts((list) => list.map((p) => (p.id === id ? { ...p, [field]: value } : p)))
+    setEdits((all) => ({ ...all, [id]: { ...all[id], [field]: value } }))
   }
 
   return (
