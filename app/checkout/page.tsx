@@ -45,7 +45,7 @@ export default function CheckoutPage() {
     return (
       <div className="alert ok">
         Siparişiniz alındı! Sipariş numaranız: <strong>#{result.orderId}</strong>.{' '}
-        <Link href={'/orders/' + result.orderId}>Sipariş detayına git</Link>
+        {result.canView && <Link href={'/orders/' + result.orderId}>Sipariş detayına git</Link>}
       </div>
     )
   }

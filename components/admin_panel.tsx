@@ -9,7 +9,7 @@ import { LOW_STOCK_THRESHOLD } from '@/lib/config'
 export default function AdminPanel() {
   const router = useRouter()
   const [products, setProducts] = useState<any[]>([])
-  const [lowStock, setLowStock] = useState<any[]>([])
+  const [saved, setSaved] = useState<any[]>([])
   const [msg, setMsg] = useState('')
 
   useEffect(() => {
@@ -27,7 +27,7 @@ export default function AdminPanel() {
     if (!res.ok) return
     const data = await res.json()
     setProducts(data)
-    setLowStock(lowStockProducts(data))
+    setSaved(data)
   }
 
   async function saveStock(p: any) {
@@ -37,7 +37,10 @@ export default function AdminPanel() {
       body: JSON.stringify({ productId: p.id, stock: p.stock }),
     })
     setMsg(res.ok ? p.name + ' stoğu güncellendi' : p.name + ' stoğu güncellenemedi')
-    if (res.ok) load()
+    if (!res.ok) return
+    const updated = await res.json()
+    setSaved((list) => list.map((x) => (x.id === updated.id ? updated : x)))
+    setField(updated.id, 'stock', updated.stock)
   }
 
   async function savePrice(p: any) {
@@ -53,6 +56,8 @@ export default function AdminPanel() {
     await fetch('/api/admin/login', { method: 'DELETE' })
     router.refresh()
   }
+
+  const lowStock = lowStockProducts(saved)
 
   function setField(id: number, field: string, value: any) {
     setProducts((list) => list.map((p) => (p.id === id ? { ...p, [field]: value } : p)))

@@ -31,11 +31,10 @@ export async function POST(req: Request) {
     // TODO: müşteriye e-posta gönder
     await saveCart([])
     await saveCouponCode(null)
-    if (customerCreated || order.customerId === sessionCustomerId) {
-      await setCustomerSession(order.customerId)
-    }
+    const canView = customerCreated || order.customerId === sessionCustomerId
+    if (canView) await setCustomerSession(order.customerId)
 
-    return NextResponse.json({ id: order.id, total: order.total }, { status: 201 })
+    return NextResponse.json({ id: order.id, total: order.total, canView }, { status: 201 })
   } catch (err) {
     if (err instanceof OrderError) {
       return NextResponse.json({ error: err.message, ...err.details }, { status: err.status })

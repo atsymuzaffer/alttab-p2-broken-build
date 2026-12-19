@@ -3,7 +3,12 @@ import { interpretOrderResponse } from '@/helpers/checkout_helpers'
 
 describe('interpretOrderResponse', () => {
   it('başarılı siparişte sipariş numarasını döner', () => {
-    expect(interpretOrderResponse(201, { id: 42, total: 120 })).toEqual({ ok: true, orderId: 42 })
+    expect(interpretOrderResponse(201, { id: 42, total: 120, canView: true })).toEqual({ ok: true, orderId: 42, canView: true })
+  })
+
+  it('oturumu açılmayan müşteri için detay bağlantısı istenmez', () => {
+    expect(interpretOrderResponse(201, { id: 43, total: 120, canView: false })).toEqual({ ok: true, orderId: 43, canView: false })
+    expect(interpretOrderResponse(201, { id: 43, total: 120 }).canView).toBe(false)
   })
 
   it('boş ad soyad ve geçersiz e-posta ilgili alana bağlanır', () => {

@@ -55,7 +55,7 @@ describe('POST /api/orders', () => {
 
     const res = await post()
     expect(res.status).toBe(201)
-    expect(await res.json()).toEqual({ id: 42, total: 120 })
+    expect(await res.json()).toEqual({ id: 42, total: 120, canView: true })
     expect(saveCart).toHaveBeenCalledWith([])
     expect(saveCouponCode).toHaveBeenCalledWith(null)
     expect(createOrder).toHaveBeenCalledWith(expect.objectContaining({ couponCode: 'HOSGELDIN10' }))
@@ -67,6 +67,7 @@ describe('POST /api/orders', () => {
 
     const res = await post()
     expect(res.status).toBe(201)
+    expect((await res.json()).canView).toBe(false)
     expect(cookieSet).not.toHaveBeenCalled()
   })
 })
