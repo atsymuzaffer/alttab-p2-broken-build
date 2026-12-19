@@ -9,5 +9,7 @@ describe('money', () => {
   it('iki haneye yuvarlar', () => {
     expect(round2(10.555)).toBe(10.56)
     expect(round2(3.14159)).toBe(3.14)
+    expect(round2(1.005)).toBe(1.01)
+    expect(round2(263.33499999999998)).toBe(263.34)
   })
 })
