@@ -36,11 +36,20 @@ describe('POST /api/orders', () => {
   })
 
   it('başarılı siparişte 201 ve sipariş id döner', async () => {
-    vi.mocked(createOrder).mockResolvedValue({ id: 42, total: 120, customerId: 7 } as any)
+    vi.mocked(createOrder).mockResolvedValue({ order: { id: 42, total: 120, customerId: 7 }, customerCreated: true } as any)
 
     const res = await post()
     expect(res.status).toBe(201)
     expect(await res.json()).toEqual({ id: 42, total: 120 })
     expect(saveCart).toHaveBeenCalledWith([])
+    expect(cookieSet).toHaveBeenCalledWith('customer_session', expect.stringMatching(/^customer:7\./), expect.objectContaining({ httpOnly: true }))
+  })
+
+  it('var olan başka bir müşterinin e-postasıyla verilen siparişte o müşterinin oturumu açılmaz', async () => {
+    vi.mocked(createOrder).mockResolvedValue({ order: { id: 43, total: 120, customerId: 1 }, customerCreated: false } as any)
+
+    const res = await post()
+    expect(res.status).toBe(201)
+    expect(cookieSet).not.toHaveBeenCalled()
   })
 })

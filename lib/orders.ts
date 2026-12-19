@@ -52,13 +52,12 @@ export async function createOrder(input: CreateOrderInput) {
       }
     }
 
-    const customer =
-      (await tx.customer.findUnique({ where: { email } })) ??
-      (await tx.customer.create({ data: { email, full_name: name } }))
+    const existing = await tx.customer.findUnique({ where: { email } })
+    const customer = existing ?? (await tx.customer.create({ data: { email, full_name: name } }))
 
     const totals = computeOrderTotals(lines)
 
-    return tx.order.create({
+    const order = await tx.order.create({
       data: {
         customerId: customer.id,
         status: 'PENDING',
@@ -71,5 +70,14 @@ export async function createOrder(input: CreateOrderInput) {
         },
       },
     })
+    return { order, customerCreated: !existing }
+  })
+}
+
+export async function findCustomerOrder(rawId: string, customerId: number | null) {
+  if (!customerId || !/^\d{1,9}$/.test(rawId)) return null
+  return prisma.order.findFirst({
+    where: { id: Number(rawId), customerId },
+    include: { items: { include: { product: true } }, customer: true },
   })
 }

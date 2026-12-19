@@ -1,15 +1,14 @@
 import { NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
 import prisma from '@/lib/db'
 import { getCart, saveCart } from '@/lib/cart'
 import { createOrder, OrderError } from '@/lib/orders'
-import { CUSTOMER_COOKIE, DEFAULT_CUSTOMER_ID } from '@/lib/config'
+import { getCustomerId, setCustomerSession } from '@/lib/auth'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
-  const store = await cookies()
-  const customerId = Number(store.get(CUSTOMER_COOKIE)?.value || DEFAULT_CUSTOMER_ID)
+  const customerId = await getCustomerId()
+  if (!customerId) return NextResponse.json([])
   const orders = await prisma.order.findMany({
     where: { customerId },
     include: { items: true },
@@ -21,12 +20,14 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const body: any = await req.json().catch(() => ({}))
-    const order = await createOrder({ name: body.name, email: body.email, cart: await getCart() })
+    const sessionCustomerId = await getCustomerId()
+    const { order, customerCreated } = await createOrder({ name: body.name, email: body.email, cart: await getCart() })
 
     // TODO: müşteriye e-posta gönder
     await saveCart([])
-    const store = await cookies()
-    store.set(CUSTOMER_COOKIE, String(order.customerId), { path: '/' })
+    if (customerCreated || order.customerId === sessionCustomerId) {
+      await setCustomerSession(order.customerId)
+    }
 
     return NextResponse.json({ id: order.id, total: order.total }, { status: 201 })
   } catch (err) {
