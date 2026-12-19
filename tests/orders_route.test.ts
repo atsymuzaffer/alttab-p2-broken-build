@@ -1,0 +1,46 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+const cookieSet = vi.fn()
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined, set: cookieSet }) }))
+vi.mock('@/lib/cart', () => ({ getCart: vi.fn(async () => [{ productId: 1, quantity: 1 }]), saveCart: vi.fn() }))
+vi.mock('@/lib/orders', async (orig) => ({ ...(await orig<typeof import('@/lib/orders')>()), createOrder: vi.fn() }))
+
+import { POST } from '@/app/api/orders/route'
+import { createOrder, OrderError } from '@/lib/orders'
+import { saveCart } from '@/lib/cart'
+
+const post = () => POST(new Request('http://x/api/orders', { method: 'POST', body: JSON.stringify({ name: 'A', email: 'a@b.co' }) }))
+
+describe('POST /api/orders', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('beklenmeyen hatada 500 döner, iç detay sızdırmaz ve sepeti silmez', async () => {
+    vi.mocked(createOrder).mockRejectedValue(new Error('SQLITE_BUSY: secret internals'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const res = await post()
+    const body = await res.json()
+
+    expect(res.status).toBe(500)
+    expect(body.id).toBeUndefined()
+    expect(body.error).not.toMatch(/SQLITE/)
+    expect(saveCart).not.toHaveBeenCalled()
+  })
+
+  it('iş kuralı hatasında 4xx ve ürün bilgisini döner', async () => {
+    vi.mocked(createOrder).mockRejectedValue(new OrderError('Yetersiz stok: Termos', 409, { productId: 8, productName: 'Termos' }))
+
+    const res = await post()
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: 'Yetersiz stok: Termos', productId: 8, productName: 'Termos' })
+  })
+
+  it('başarılı siparişte 201 ve sipariş id döner', async () => {
+    vi.mocked(createOrder).mockResolvedValue({ id: 42, total: 120, customerId: 7 } as any)
+
+    const res = await post()
+    expect(res.status).toBe(201)
+    expect(await res.json()).toEqual({ id: 42, total: 120 })
+    expect(saveCart).toHaveBeenCalledWith([])
+  })
+})

@@ -29,9 +29,11 @@ Mimari (kisaca)
 - Sepet client tarafinda localStorage'da tutulur ("cart" key).
 
 - Checkout akisi:
-    /cart  ->  POST /api/checkout  ->  siparis olusur, stok duser
-  Stok dusumu siparis kaydiyla ayni transaction icinde yapilir,
-  yani eszamanli siparislerde stok eksiye dusmez.
+    /cart  ->  /checkout  ->  POST /api/orders  ->  siparis olusur, stok duser
+  Is mantigi lib/orders.ts -> createOrder(). Stok dusumu siparis kaydiyla
+  ayni prisma.$transaction icinde, kosullu updateMany (stock >= adet,
+  decrement) ile yapilir; eszamanli siparislerde stok eksiye dusmez.
+  Hatalarda API 4xx/5xx + { error } doner, asla bos 200 donmez.
 
 - Arama: /api/search, Prisma findMany + contains ile.
 
@@ -50,6 +52,7 @@ Klasorler
 Testler
 -------
   npm test   (hepsi yesil olmali, PR'dan once calistirin!)
+  DB testleri prisma/test.db kullanir (her calistirmada sifirlanir).
 
 Yapilacaklar
 ------------
