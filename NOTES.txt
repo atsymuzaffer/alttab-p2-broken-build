@@ -9,7 +9,10 @@ Kurulum
   npx prisma db seed
   npm run dev   -> http://localhost:3000
 
-Admin sifresi icin Burak'a sor.
+.env.local olusturun (bkz. .env.example):
+  ADMIN_PASSWORD   yonetici sifresi (kodda/repoda tutulmaz)
+  SESSION_SECRET   oturum cookie'lerini imzalar (production'da zorunlu;
+                   dev'de yoksa her yeniden baslatmada rastgele uretilir)
 
 
 Mimari (kisaca)
@@ -35,10 +38,20 @@ Mimari (kisaca)
   decrement) ile yapilir; eszamanli siparislerde stok eksiye dusmez.
   Hatalarda API 4xx/5xx + { error } doner, asla bos 200 donmez.
 
-- Arama: /api/search, Prisma findMany + contains ile.
+- Arama: /api/search, Prisma findMany + contains ile. Ham SQL kullanmayin.
+  SQLite'ta contains yalnizca ASCII harflerde buyuk/kucuk harf duyarsiz.
 
-- Admin: /admin sayfasi ve /api/admin/* endpointleri middleware.ts
-  ile korunuyor, login olmadan erisilemez.
+- Admin: POST /api/admin/login sifreyi sunucuda dogrular ve imzali,
+  httpOnly admin_session cookie'si verir (8 saat). /admin sayfasi ve
+  /api/admin/* route'lari lib/auth.ts -> isAdmin()/requireAdmin() ile
+  sunucu tarafinda korunur; oturumsuz istekler 401 alir.
+
+- Musteri kimligi: imzali, httpOnly customer_session cookie'si
+  (lib/auth.ts -> getCustomerId). Cookie yalnizca checkout'ta yeni
+  musteri olusunca ya da oturumdaki musteri siparis verince yazilir;
+  baska birinin e-postasini girmek o musterinin oturumunu acmaz.
+  Siparis detay/iptal sahiplik kontrolu yapar, baskasinin siparisi 404.
+  Eski duz "customerId" cookie'leri artik gecersizdir.
 
 - Siparis iptali: v0.4'te gelecek.
 

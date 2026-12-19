@@ -20,10 +20,11 @@ describe('createOrder', () => {
 
   it('siparişi kaydeder, tutarı ortak fiyat kuralıyla hesaplar ve stoğu düşer', async () => {
     const p = await createProduct({ name: 'Espresso Makinesi', price: 1000, stock: 3 })
-    const order = await createOrder({ ...customer, cart: [{ productId: p.id, quantity: 1 }] })
+    const { order, customerCreated } = await createOrder({ ...customer, cart: [{ productId: p.id, quantity: 1 }] })
 
     expect(order.id).toBeGreaterThan(0)
     expect(order.total).toBe(1080)
+    expect(customerCreated).toBe(true)
     expect((await prisma.product.findUnique({ where: { id: p.id } }))!.stock).toBe(2)
   })
 
